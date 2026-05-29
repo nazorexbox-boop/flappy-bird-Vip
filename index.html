@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birdy Bird - Jafar Ultra 4K Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Press+Start+2P&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030303;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 100%;
+            margin: 0 auto;
+            background: linear-gradient(#4ec0ca 70%, #d2aa6d 30%);
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.95);
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+            transition: all 0.35s ease-in-out;
+        }
+
+        /* شاشات المقدمة والتحميل */
+        #loading-screen { background-color: #4ec0ca; }
+        .loader-bird {
+            width: 60px; height: 60px; background: #f7d308; border: 4px solid #000; border-radius: 50%;
+            margin-bottom: 30px; position: relative; animation: bounce 0.4s infinite alternate;
+        }
+        .loader-bird::after {
+            content: ''; position: absolute; right: -5px; top: 18px; width: 18px; height: 14px;
+            background: #f75a08; border: 3px solid #000; border-radius: 0 50% 50% 0;
+        }
+        .progress-bar { width: 75%; height: 24px; background: #fff; border: 4px solid #000; padding: 2px; border-radius: 4px; }
+        .progress-fill { width: 0%; height: 100%; background: #73bf2e; animation: fillProgress 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+
+        #nazori-screen { background-color: #000; display: none; opacity: 0; }
+        .nazori-text { font-weight: 900; font-size: 32px; color: #fff; animation: glitch 1.5s infinite; }
+
+        #vip-screen { background: radial-gradient(circle, #1a0b2e 0%, #070210 100%); display: none; opacity: 0; }
+        .vip-container { animation: cinematicEntrance 1s ease-out forwards; }
+        .vip-badge { font-size: 65px; margin-bottom: 15px; filter: drop-shadow(0 0 15px #ffd700); animation: float 2s infinite ease-in-out; }
+        .vip-title { font-weight: 900; font-size: 36px; line-height: 1.4; color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6), 3px 3px 0px #664600; }
+
+        /* القائمة الرئيسية */
+        #main-menu { display: none; background: rgba(0, 0, 0, 0.15); }
+        .game-logo-box { margin-bottom: 30px; animation: float 2.5s infinite ease-in-out; }
+        .logo-text { font-family: 'Press Start 2P', cursive; font-size: 30px; color: #fff; text-shadow: 4px 4px 0 #000; }
+        .logo-subtext { font-weight: 700; font-size: 15px; color: #ffd700; background: rgba(0,0,0,0.6); padding: 3px 15px; border-radius: 20px; border: 2px solid #ffd700; margin-top: 5px; display: inline-block; }
+        
+        .menu-box { background: #fffbdf; border: 5px solid #000; padding: 20px; border-radius: 12px; width: 88%; box-shadow: 0 10px 0 rgba(0,0,0,0.2); }
+        .coin-status { font-family: 'Press Start 2P', cursive; font-size: 14px; color: #b5820f; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+
+        .btn { background: #ff6b00; color: #fff; padding: 14px; border: 4px solid #000; border-radius: 8px; font-family: 'Cairo', sans-serif; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 5px 0 #b34a00; width: 100%; margin-bottom: 10px; }
+        .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b34a00; }
+        .btn-shop { background: #e09f3e; box-shadow: 0 5px 0 #9e6e28; }
+
+        /* المتجر المطور بقائمة الطيور الستة */
+        #shop-screen { display: none; background: #15161e; color: #fff; z-index: 12; }
+        .shop-box { background: #fffbdf; border: 5px solid #000; border-radius: 12px; width: 94%; padding: 15px; color: #000; max-height: 88%; overflow-y: auto; box-shadow: 0 10px 0 rgba(0,0,0,0.5); }
+        .shop-title { font-weight: 900; font-size: 26px; margin-bottom: 10px; color: #2b2d42; text-align: center; }
+        .skin-item { display: flex; flex-direction: column; background: #fff; border: 3px solid #000; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+        .skin-main-row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+        .skin-preview-canvas { width: 45px; height: 45px; background: #74c69d; border: 2px solid #000; border-radius: 6px; }
+        .skin-info { flex-grow: 1; text-align: right; padding-right: 12px; }
+        .skin-name { font-weight: 900; font-size: 14.5px; color: #000; }
+        .skin-cost { font-size: 12.5px; font-weight: bold; color: #ff6b00; }
+        .skin-ability { font-size: 11px; font-weight: 700; color: #5a189a; background: #f3e5f5; padding: 4px 8px; border-radius: 4px; margin-top: 6px; text-align: right; border-right: 3px solid #7b2cbf; line-height: 1.4; }
+        
+        /* تمييز السكن الخارق بالمتجر */
+        .skin-item.hellish { border: 3px dashed #d90429; background: #ffe3e3; }
+        .skin-item.hellish .skin-ability { color: #d90429; background: #ffccd5; border-right: 3px solid #d90429; }
+
+        .btn-buy { padding: 6px 12px; font-size: 13px; background: #2a9d8f; width: auto; box-shadow: 0 3px 0 #1e6b62; margin: 0; }
+        .btn-buy.disabled { background: #74c69d; box-shadow: none; cursor: default; color: #fff; }
+        .btn-buy.btn-equip { background: #4a4e69; box-shadow: 0 3px 0 #222535; }
+
+        /* شاشة الخسارة المحسنة */
+        #game-over-screen { display: none; background: rgba(0,0,0,0.65); }
+        .stats-box { background: #fffbdf; border: 5px solid #000; padding: 25px; border-radius: 12px; width: 85%; color: #000; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,0.4); }
+        .game-over-buttons { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* الشاشة والعدادات */
+        #game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+        #hud-display { position: absolute; top: 25px; width: 100%; display: flex; justify-content: space-between; padding: 0 30px; z-index: 5; display: none; }
+        .hud-item { font-family: 'Press Start 2P', cursive; font-size: 22px; color: #fff; text-shadow: 3px 3px #000; }
+        .hud-coins { color: #ffd700; }
+
+        @keyframes bounce { to { transform: translateY(-15px); } }
+        @keyframes fillProgress { to { width: 100%; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        @keyframes cinematicEntrance { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes glitch { 0%, 100% { transform: skew(0deg); } 20% { transform: skew(-2deg); color: #ff0055; } 40% { transform: skew(3deg); color: #00ffaa; } }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="loading-screen" class="screen">
+        <div class="loader-bird"></div>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <p style="font-family:'Press Start 2P'; font-size: 11px; margin-top: 15px; color: #000;">LOADING 4K 60FPS...</p>
+    </div>
+
+    <div id="nazori-screen" class="screen"><h2 class="nazori-text">نضوري يقدم...</h2></div>
+
+    <div id="vip-screen" class="screen">
+        <div class="vip-container">
+            <div class="vip-badge">👑</div>
+            <h1 class="vip-title">نسخة خاصة VIP<br>لجعفر علاء</h1>
+        </div>
+    </div>
+
+    <div id="main-menu" class="screen">
+        <div class="game-logo-box">
+            <h1 class="logo-text">BIRDY BIRD</h1>
+            <span class="logo-subtext">JAFAR ULTRA 4K</span>
+        </div>
+        <div class="menu-box">
+            <div class="coin-status">🪙 <span id="menu-coins">0</span></div>
+            <button class="btn" onclick="startGame()">إبدأ اللعب (60 FPS)</button>
+            <button class="btn btn-shop" onclick="openShop(false)">متجر السكنات والقدرات</button>
+            <p style="font-size:14px; margin-top:10px; font-weight:900; color:#8b6508;">أعلى نتيجة: <span id="menu-best">0</span></p>
+        </div>
+    </div>
+
+    <div id="shop-screen" class="screen">
+        <div class="shop-box">
+            <h2 class="shop-title">متجر السكنات المطور</h2>
+            <div class="coin-status" style="color:#000;">رصيدك الحالي: 🪙 <span id="shop-coins-count">0</span></div>
+            <div id="skins-list"></div>
+            <button class="btn" style="background:#e63946; box-shadow:0 5px 0 #9b1c24; margin-top:10px;" onclick="closeShop()">العودة</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen">
+        <div class="stats-box">
+            <h2 style="font-family:'Press Start 2P'; font-size: 18px; margin-bottom: 15px; color:#ff4a4a; text-shadow:2px 2px #000;">GAME OVER</h2>
+            <p style="font-size: 18px; font-weight:900;">النقاط: <span id="final-score" style="color:#ff6b00;">0</span></p>
+            <p style="font-size: 18px; font-weight:900; margin-top: 5px;">الذهب المجموع: 🪙 <span id="earned-coins" style="color:#ffd700;">0</span></p>
+            
+            <div class="game-over-buttons">
+                <button class="btn" onclick="restartGame()">إعادة المحاولة</button>
+                <button class="btn btn-shop" onclick="openShop(true)">المتجر 🛒</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="hud-display">
+        <div class="hud-item" id="live-score">0</div>
+        <div class="hud-item hud-coins">🪙 <span id="live-coins">0</span></div>
+    </div>
+    <canvas id="game-canvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // تفعيل الـ 4K الحقيقي وتهيئة الحجم بناءً على كثافة بكسلات الشاشة
+    function init4KCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        
+        ctx.scale(dpr, dpr);
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
+    }
+    init4KCanvas();
+    window.addEventListener('resize', init4KCanvas);
+
+    const screens = {
+        loading: document.getElementById('loading-screen'),
+        nazori: document.getElementById('nazori-screen'),
+        vip: document.getElementById('vip-screen'),
+        menu: document.getElementById('main-menu'),
+        shop: document.getElementById('shop-screen'),
+        gameOver: document.getElementById('game-over-screen'),
+        hud: document.getElementById('hud-display')
+    };
+
+    let highScore = parseInt(localStorage.getItem('jafar_high_score')) || 0;
+    let totalCoins = parseInt(localStorage.getItem('jafar_total_coins')) || 0;
+    let unlockedSkins = JSON.parse(localStorage.getItem('jafar_unlocked_skins')) || [0];
+    let activeSkinId = parseInt(localStorage.getItem('jafar_active_skin')) || 0;
+    let cameFromGameOver = false;
+
+    let particles = [];
+
+    // قائمة الـ 6 طيور المحدثة بنظام ألوان ثنائي فخم والميزان المالي الجديد
+    const skinsData = [
+        { id: 0, name: "العصفور الأصفر الكلاسيكي", cost: 0, body: "#f7d308", belly: "#fffb96", wingMain: "#f7a008", wingSub: "#fff", cheek: "#ff7b7b", crown: false, gravity: 0.23, jump: -5.3, speedMod: 2.1, ability: "ميزة: طائر قياسي متوازن للمبتدئين ولون ثنائي أصفر ونقي.", type: "normal" },
+        { id: 1, name: "الصقر الأزرق النفاث", cost: 45, body: "#1e6091", belly: "#b5e2fa", wingMain: "#184e77", wingSub: "#a9d6e5", cheek: "#4ea8de", crown: false, gravity: 0.19, jump: -4.9, speedMod: 2.1, ability: "ميزة: وزن خفيف ورشيق جداً + يترك خلفه نفاث سحابي أزرق.", type: "jet" },
+        { id: 2, name: "البالبوغاء الأرجواني المشع", cost: 85, body: "#7209b7", belly: "#f72585", wingMain: "#3f37c9", wingSub: "#4cc9f0", cheek: "#f72585", crown: false, gravity: 0.21, jump: -5.1, speedMod: 2.1, ability: "ميزة: جاذبية عكسية ناعمة + يترك خلفه وميضاً بنفسجياً متوهجاً.", type: "purple" },
+        { id: 3, name: "التنين الأحمر الناري", cost: 130, body: "#d90429", belly: "#fda9a9", wingMain: "#ef233c", wingSub: "#ffb703", cheek: "#ef233c", crown: false, gravity: 0.26, jump: -5.9, speedMod: 2.1, ability: "ميزة: قفزة اندفاعية عمودية + شرارات نار متطايرة 🔥", type: "fire" },
+        { id: 4, name: "الفينيكس الزمردي الأسطوري", cost: 220, body: "#52b788", belly: "#d8f3dc", wingMain: "#1b4332", wingSub: "#74c69d", cheek: "#40916c", crown: false, gravity: 0.20, jump: -5.0, speedMod: 1.8, ability: "ميزة أسطورية: يقوم بإبطاء سرعة تقدم الأنابيب تلقائياً لتسهيل المناورة وعمل سكور عالي!", type: "emerald" },
+        { id: 5, name: "جعفر الملكي الذهبي 👑", cost: 320, body: "#ffb703", belly: "#fff3b0", wingMain: "#fb8500", wingSub: "#fff", cheek: "#ffb703", crown: true, gravity: 0.22, jump: -5.2, speedMod: 2.1, ability: "ميزة ملكية: يضاعف قيمة الذهب المجموع عند العبور (الأنبوب = عملتين 🪙🪙).", type: "king" },
+        { id: 6, name: "الملكي الجهنمي الخارق 🔥💎", cost: 500, body: "#1a1a1a", belly: "#ff2a2a", wingMain: "#d90429", wingSub: "#ffb703", cheek: "#ff2a2a", crown: true, isHell: true, gravity: 0.21, jump: -5.4, speedMod: 2.1, ability: "القدرة الخارقة المطلقة: مغناطيس ذهب + يضاعف الذهب 3 مرات (3x Coins 🪙🪙🪙) + مرونة فيزيائية خرافية وسحق للأرقام التنافسية مع تأثيرات لهب أسود ملكي متفجر!", type: "hell" }
+    ];
+
+    function updateMenuStats() {
+        document.getElementById('menu-best').innerText = highScore;
+        document.getElementById('menu-coins').innerText = totalCoins;
+        document.getElementById('shop-coins-count').innerText = totalCoins;
+    }
+    updateMenuStats();
+
+    // تتابع الواجهات الافتتاحية السريعة
+    setTimeout(() => {
+        screens.loading.style.display = 'none';
+        screens.nazori.style.display = 'flex'; screens.nazori.style.opacity = '1';
+        setTimeout(() => {
+            screens.nazori.style.opacity = '0';
+            setTimeout(() => {
+                screens.nazori.style.display = 'none';
+                screens.vip.style.display = 'flex'; screens.vip.style.opacity = '1';
+                setTimeout(() => {
+                    screens.vip.style.opacity = '0';
+                    setTimeout(() => {
+                        screens.vip.style.display = 'none'; screens.menu.style.display = 'flex';
+                    }, 500);
+                }, 2000);
+            }, 350);
+        }, 1400);
+    }, 1600);
+
+    let bird = { 
+        x: 65, y: 250, radius: 15, gravity: 0.23, velocity: 0, jump: -5.3,
+        angle: 0, isDead: false, wingTimer: 0 
+    };
+
+    let pipes = [];
+    let pipeWidth = 65;
+    let pipeGap = 160;        
+    let pipeDistance = 270;   
+    let pipeSpeed = 2.1;      
+    let score = 0;
+    let sessionCoins = 0; 
+    let isGameRunning = false;
+    let isLooping = false;
+
+    let clouds = [];
+    for(let i=0; i<8; i++) {
+        clouds.push({ x: Math.random() * 500, y: Math.random() * 200 + 30, size: Math.random() * 15 + 12, speed: Math.random() * 0.2 + 0.1 });
+    }
+
+    function createPipe() {
+        let minHeight = 60;
+        let maxHeight = canvas.parentElement.clientHeight - pipeGap - 160;
+        let height = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+        pipes.push({ x: canvas.parentElement.clientWidth, top: height, bottom: canvas.parentElement.clientHeight - height - pipeGap, passed: false });
+    }
+
+    function applyActiveSkinPhysics() {
+        let activeSkin = skinsData[activeSkinId];
+        bird.gravity = activeSkin.gravity;
+        bird.jump = activeSkin.jump;
+        pipeSpeed = activeSkin.speedMod; // لتطبيق ميزة الفينيكس الزمردي في إبطاء السرعة
+    }
+
+    function startGame() {
+        screens.menu.style.display = 'none';
+        screens.gameOver.style.display = 'none';
+        screens.hud.style.display = 'flex';
+        document.getElementById('live-score').innerText = "0";
+        document.getElementById('live-coins').innerText = totalCoins;
+        resetGameVariables();
+        applyActiveSkinPhysics();
+        isGameRunning = true;
+        if (!isLooping) { isLooping = true; lastTime = performance.now(); animate(); }
+    }
+
+    function resetGameVariables() {
+        bird.y = canvas.parentElement.clientHeight / 2; bird.velocity = 0; bird.angle = 0; bird.isDead = false;
+        pipes = []; score = 0; sessionCoins = 0; particles = [];
+        createPipe();
+    }
+
+    // صانع الجزيئات والـ Particles المتطورة لدعم الـ 60 فريم المحسنة بصرياً
+    function createParticle(x, y, type) {
+        if (type === 'jet') {
+            particles.push({ x: x, y: y, vx: -Math.random()*1 - 1, vy: (Math.random()-0.5)*2, size: Math.random()*4 + 3, alpha: 1, color: 'rgba(173, 232, 244, 0.8)' });
+        } else if (type === 'purple') {
+            particles.push({ x: x, y: y, vx: -Math.random()*1.2 - 0.5, vy: (Math.random()-0.5)*3, size: Math.random()*3.5 + 2, alpha: 1, color: '#f72585' });
+        } else if (type === 'fire') {
+            particles.push({ x: x, y: y, vx: -Math.random()*2 - 0.5, vy: (Math.random()-0.4)*4 - 1, size: Math.random()*3 + 2.5, alpha: 1, color: '#ff4d00' });
+        } else if (type === 'emerald') {
+            particles.push({ x: x, y: y, vx: -Math.random()*1 - 0.5, vy: (Math.random()-0.5)*2, size: Math.random()*3 + 1.5, alpha: 0.9, color: '#74c69d' });
+        } else if (type === 'king') {
+            particles.push({ x: x, y: y, vx: -Math.random()*0.8 - 0.5, vy: (Math.random()-0.5)*1.5, size: Math.random()*2 + 1.5, alpha: 1, isStar: true, color: '#ffd700' });
+        } else if (type === 'hell') { // تأثير السكن الملكي الجهنمي الخارق
+            let colors = ['#ff003c', '#1a1a1a', '#ffb703'];
+            let randomColor = colors[Math.floor(Math.random() * colors.length)];
+            particles.push({ x: x, y: y, vx: -Math.random()*2.2 - 0.8, vy: (Math.random()-0.5)*4, size: Math.random()*4 + 2, alpha: 1, isStar: Math.random() > 0.6, color: randomColor });
+        }
+    }
+
+    function drawProfessionalBird(ctx, ctxX, ctxY, s, angle, wingTimer) {
+        ctx.save();
+        ctx.translate(ctxX, ctxY);
+        ctx.rotate(angle);
+
+        // هالة نارية مشعة خلف الطائر الخارق الجهنمي
+        if (s.type === 'hell') {
+            ctx.shadowColor = '#ff003c';
+            ctx.shadowBlur = 12;
+        } else {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+            ctx.shadowBlur = 4;
+        }
+
+        // الجسم ثنائي الألوان
+        ctx.beginPath(); ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+        ctx.fillStyle = s.body; ctx.fill();
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // بطن مجسم بلون ثنائي مختلف تماماً لإعطاء عمق رهيب
+        ctx.beginPath(); ctx.arc(-3, 4, bird.radius * 0.7, 0.2, Math.PI * 0.9); ctx.fillStyle = s.belly; ctx.fill();
+
+        // خد ملون متناسق
+        ctx.beginPath(); ctx.arc(3, 3, 3.5, 0, Math.PI * 2); ctx.fillStyle = s.cheek; ctx.fill();
+
+        // العين واللمعة الحادة 4K
+        ctx.beginPath(); ctx.arc(6, -5, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(8, -5, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+        ctx.beginPath(); ctx.arc(9, -6, 0.8, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+
+        // منقار الطائر
+        ctx.fillStyle = '#ff7b00'; ctx.fillRect(11, -2, 9, 5); ctx.strokeRect(11, -2, 9, 5);
+        ctx.fillStyle = '#ff9100'; ctx.fillRect(11, -2, 9, 2.5);
+
+        // الجناح ثنائي الألوان والرفرفة الانسيابية 60 إطار
+        let wingFlap = Math.sin(wingTimer) * 8; 
+        ctx.save();
+        ctx.translate(-4, 1);
+        ctx.rotate(wingFlap * 0.06);
+        ctx.fillStyle = s.wingMain; ctx.beginPath(); ctx.ellipse(-4, 0, 11, 7, -Math.PI / 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = s.wingSub; ctx.beginPath(); ctx.ellipse(-2, 1, 7, 4.5, -Math.PI / 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // التاج الملكي الماسي والذهبي
+        if (s.crown) {
+            ctx.fillStyle = '#ffb703'; ctx.beginPath();
+            ctx.moveTo(-8, -14); ctx.lineTo(-12, -24); ctx.lineTo(-4, -18); ctx.lineTo(0, -27); ctx.lineTo(4, -18); ctx.lineTo(12, -24); ctx.lineTo(8, -14);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            // جوهرة ماسية مضيئة وسط التاج
+            ctx.fillStyle = s.isHell ? '#00f5ff' : '#e63946'; ctx.beginPath(); ctx.arc(0, -19, 1.8, 0, Math.PI*2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    let lastTime = 0;
+    const fpsInterval = 1000 / 60; // تثبيت مستقر لـ 60 فريم بالثانية
+
+    function animate(currentTime) {
+        if (!isLooping) return;
+        requestAnimationFrame(animate);
+
+        const elapsed = currentTime - lastTime;
+        if (elapsed < fpsInterval) return; // تجاوز التحديث إذا لم يحن وقت الفريم القادم لتجنب الـ Stuttering
+        lastTime = currentTime - (elapsed % fpsInterval);
+
+        let viewWidth = canvas.parentElement.clientWidth;
+        let viewHeight = canvas.parentElement.clientHeight;
+
+        // خلفية السماء والغيوم الناعمة
+        ctx.fillStyle = '#4ec0ca'; ctx.fillRect(0, 0, viewWidth, viewHeight);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        clouds.forEach(c => {
+            if (isGameRunning) c.x -= c.speed;
+            if (c.x < -100) c.x = viewWidth + 50;
+            ctx.beginPath(); ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+            ctx.arc(c.x + c.size * 0.8, c.y - c.size * 0.3, c.size * 1.2, 0, Math.PI * 2); ctx.fill();
+        });
+
+        let currentSkin = skinsData[activeSkinId];
+
+        // تفعيل وحقن جزيئات الجيم والقدرات الممتازة تلقائياً
+        if (isGameRunning) {
+            if (currentSkin.type === 'jet') createParticle(bird.x - bird.radius, bird.y, 'jet');
+            if (currentSkin.type === 'purple') createParticle(bird.x - bird.radius, bird.y, 'purple');
+            if (currentSkin.type === 'emerald') createParticle(bird.x - bird.radius, bird.y, 'emerald');
+            if (currentSkin.type === 'king') createParticle(bird.x - bird.radius + Math.random()*5, bird.y + (Math.random()-0.5)*15, 'king');
+            if (currentSkin.type === 'hell') createParticle(bird.x - bird.radius + Math.random()*6, bird.y + (Math.random()-0.5)*18, 'hell');
+        }
+
+        for (let pIdx = particles.length - 1; pIdx >= 0; pIdx--) {
+            let p = particles[pIdx];
+            p.x += p.vx; p.y += p.vy; p.alpha -= 0.022;
+            if (p.alpha <= 0) { particles.splice(pIdx, 1); continue; }
+            ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+            if (p.isStar) { ctx.beginPath(); ctx.fillRect(p.x, p.y, p.size * 1.5, p.size * 1.5); } 
+            else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); }
+            ctx.restore();
+        }
+
+        // معالجة الأنابيب والعقبات بدقة
+        for (let i = pipes.length - 1; i >= 0; i--) {
+            if (isGameRunning) pipes[i].x -= pipeSpeed;
+
+            ctx.fillStyle = '#73bf2e'; ctx.fillRect(pipes[i].x, 0, pipeWidth, pipes[i].top);
+            ctx.fillStyle = '#559c16'; ctx.fillRect(pipes[i].x - 3, pipes[i].top - 20, pipeWidth + 6, 20);
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeRect(pipes[i].x - 3, pipes[i].top - 20, pipeWidth + 6, 20); ctx.strokeRect(pipes[i].x, -5, pipeWidth, pipes[i].top + 5);
+
+            ctx.fillStyle = '#73bf2e'; ctx.fillRect(pipes[i].x, viewHeight - pipes[i].bottom, pipeWidth, pipes[i].bottom);
+            ctx.fillStyle = '#559c16'; ctx.fillRect(pipes[i].x - 3, viewHeight - pipes[i].bottom, pipeWidth + 6, 20);
+            ctx.strokeRect(pipes[i].x - 3, viewHeight - pipes[i].bottom, pipeWidth + 6, 20); ctx.strokeRect(pipes[i].x, viewHeight - pipes[i].bottom, pipeWidth, pipes[i].bottom + 5);
+
+            // عند العبور بنجاح وتفعيل المضاعفات الأسطورية والجهنمية!
+            if (isGameRunning && !pipes[i].passed && pipes[i].x + pipeWidth < bird.x) {
+                score++;
+                
+                // احتساب معامل مضاعفة الذهب بناءً على قدرة السكن المجهز
+                let coinMultiplier = 1;
+                if (currentSkin.type === 'king') coinMultiplier = 2;
+                if (currentSkin.type === 'hell') coinMultiplier = 3; // ميزة 3x المذهلة للعصفور الجهنّمي!
+                
+                sessionCoins += coinMultiplier;
+                totalCoins += coinMultiplier;
+                
+                localStorage.setItem('jafar_total_coins', totalCoins);
+                document.getElementById('live-score').innerText = score;
+                document.getElementById('live-coins').innerText = totalCoins;
+                pipes[i].passed = true;
+            }
+
+            // نظام تتبع الاصطدامات الحاد بالبكسل
+            if (isGameRunning && bird.x + bird.radius - 2 > pipes[i].x && bird.x - bird.radius + 2 < pipes[i].x + pipeWidth && (bird.y - bird.radius + 2 < pipes[i].top || bird.y + bird.radius - 2 > viewHeight - pipes[i].bottom)) {
+                triggerGameOverPhysics();
+            }
+            if (pipes[i].x + pipeWidth < 0) pipes.splice(i, 1);
+        }
+
+        if (isGameRunning && pipes.length > 0 && pipes[pipes.length - 1].x < viewWidth - pipeDistance) createPipe();
+
+        // الأرضية
+        let groundY = viewHeight - 110;
+        ctx.fillStyle = '#d2aa6d'; ctx.fillRect(0, groundY, viewWidth, 110);
+        ctx.fillStyle = '#bfa275';
+        for (let x = 10; x < viewWidth; x += 30) { ctx.fillRect(x, groundY + 25, 4, 4); ctx.fillRect(x + 15, groundY + 55, 6, 4); }
+        ctx.fillStyle = '#5cc414'; ctx.fillRect(0, groundY - 12, viewWidth, 12);
+        ctx.fillStyle = '#4da510'; for (let x = 0; x < viewWidth; x += 10) { ctx.fillRect(x, groundY, 5, 6); }
+        ctx.fillStyle = '#000'; ctx.fillRect(0, groundY - 14, viewWidth, 2);
+
+        // فيزياء الحركة المستقرة 60FPS
+        bird.velocity += bird.gravity; bird.y += bird.velocity;
+
+        if (!bird.isDead) {
+            if (bird.velocity < 0) { bird.angle = -0.35; bird.wingTimer += 0.28; } 
+            else { bird.angle += 0.028; bird.wingTimer += 0.08; if (bird.angle > 1.2) bird.angle = 1.2; }
+        } else { bird.angle += 0.15; }
+
+        if (bird.y + bird.radius >= groundY - 14) {
+            bird.y = groundY - 14 - bird.radius;
+            if (isGameRunning) triggerGameOverPhysics();
+            stopGameAndShowScreen();
+        }
+
+        // رسم الطائر الفخم
+        drawProfessionalBird(ctx, bird.x, bird.y, currentSkin, bird.angle, bird.wingTimer);
+    }
+
+    function jump() { 
+        if (isGameRunning && !bird.isDead) { 
+            bird.velocity = bird.jump; 
+            let currentSkin = skinsData[activeSkinId];
+            if (currentSkin.type === 'fire' || currentSkin.type === 'hell') {
+                for (let fireCount = 0; fireCount < 7; fireCount++) {
+                    createParticle(bird.x + 8, bird.y + 2, currentSkin.type);
+                }
+            }
+        } 
+    }
+
+    function triggerGameOverPhysics() { isGameRunning = false; bird.isDead = true; bird.velocity = -3; }
+
+    function stopGameAndShowScreen() {
+        isGameRunning = false;
+        if (score > highScore) { highScore = score; localStorage.setItem('jafar_high_score', highScore); }
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('earned-coins').innerText = sessionCoins;
+        updateMenuStats();
+        screens.gameOver.style.display = 'flex';
+        screens.hud.style.display = 'none';
+    }
+
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') jump(); });
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+    canvas.addEventListener('mousedown', jump);
+    function restartGame() { screens.gameOver.style.display = 'none'; startGame(); }
+
+    function openShop(fromGameOver = false) {
+        cameFromGameOver = fromGameOver;
+        screens.menu.style.display = 'none';
+        screens.gameOver.style.display = 'none';
+        screens.shop.style.display = 'flex';
+        renderShopItems();
+    }
+
+    function closeShop() {
+        screens.shop.style.display = 'none';
+        if (cameFromGameOver) { screens.gameOver.style.display = 'flex'; } 
+        else { screens.menu.style.display = 'flex'; }
+        updateMenuStats();
+    }
+
+    // بناء واجهة المتجر وتضمين الطيور الستة والخلية الخارقة في النهاية
+    function renderShopItems() {
+        const container = document.getElementById('skins-list');
+        container.innerHTML = '';
+        
+        skinsData.forEach((skin) => {
+            let isUnlocked = unlockedSkins.includes(skin.id);
+            let isActive = activeSkinId === skin.id;
+            
+            let btnText = "";
+            let btnClass = "btn btn-buy";
+            let onClickAction = `buyOrEquipSkin(${skin.id})`;
+
+            if (isActive) { btnText = "مجهز حالياً"; btnClass += " disabled"; onClickAction = ""; } 
+            else if (isUnlocked) { btnText = "تجهيز الطائر"; btnClass += " btn-equip"; } 
+            else { btnText = `شراء 🪙${skin.cost}`; }
+
+            let hellClass = skin.isHell ? "hellish" : "";
+
+            container.innerHTML += `
+                <div class="skin-item ${hellClass}">
+                    <div class="skin-main-row">
+                        <button class="${btnClass}" onclick="${onClickAction}">${btnText}</button>
+                        <div class="skin-info">
+                            <div class="skin-name" style="color: ${skin.isHell ? '#d90429' : '#000'}">${skin.name}</div>
+                            <div class="skin-cost" style="color:${isUnlocked ? '#2a9d8f' : '#ff6b00'}">${isUnlocked ? 'جاهز للطيران ✓' : 'لم يفك التشفير'}</div>
+                        </div>
+                        <canvas id="canvas-preview-${skin.id}" class="skin-preview-canvas" width="45" height="45"></canvas>
+                    </div>
+                    <div class="skin-ability">${skin.ability}</div>
+                </div>
+            `;
+
+            // توليد معاينة حية للطائر ثنائي الألوان في المتجر
+            setTimeout(() => {
+                let pCanvas = document.getElementById(`canvas-preview-${skin.id}`);
+                if (pCanvas) {
+                    let pCtx = pCanvas.getContext('2d');
+                    pCtx.fillStyle = '#4ec0ca'; pCtx.fillRect(0,0,45,45);
+                    pCtx.save(); pCtx.translate(20, 24);
+                    
+                    pCtx.beginPath(); pCtx.arc(0, 0, 11, 0, Math.PI * 2); pCtx.fillStyle = skin.body; pCtx.fill(); pCtx.strokeStyle = '#000'; pCtx.lineWidth = 2; pCtx.stroke();
+                    pCtx.beginPath(); pCtx.arc(-2, 3, 11 * 0.7, 0.2, Math.PI * 0.9); pCtx.fillStyle = skin.belly; pCtx.fill();
+                    pCtx.beginPath(); pCtx.arc(4, -3, 3.5, 0, Math.PI * 2); pCtx.fillStyle = '#fff'; pCtx.fill(); pCtx.strokeStyle = '#000'; pCtx.lineWidth = 1.5; pCtx.stroke();
+                    pCtx.beginPath(); pCtx.arc(5, -3, 1.5, 0, Math.PI * 2); pCtx.fillStyle = '#000'; pCtx.fill();
+                    pCtx.fillStyle = '#ff7b00'; pCtx.fillRect(8, -1, 6, 4); pCtx.strokeRect(8, -1, 6, 4);
+                    pCtx.fillStyle = skin.wingMain; pCtx.beginPath(); pCtx.ellipse(-4, 1, 7, 5, -Math.PI/6, 0, Math.PI*2); pCtx.fill(); pCtx.stroke();
+                    if (skin.crown) {
+                        pCtx.fillStyle = '#ffb703'; pCtx.beginPath(); pCtx.moveTo(-5, -10); pCtx.lineTo(-8, -16); pCtx.lineTo(-3, -13); pCtx.lineTo(0, -19); pCtx.lineTo(3, -13); pCtx.lineTo(8, -16); pCtx.lineTo(5, -10); pCtx.closePath(); pCtx.fill(); pCtx.stroke();
+                    }
+                    pCtx.restore();
+                }
+            }, 40);
+        });
+    }
+
+    function buyOrEquipSkin(id) {
+        let skin = skinsData[id];
+        let isUnlocked = unlockedSkins.includes(id);
+
+        if (isUnlocked) {
+            activeSkinId = id;
+            localStorage.setItem('jafar_active_skin', activeSkinId);
+        } else {
+            if (totalCoins >= skin.cost) {
+                totalCoins -= skin.cost;
+                unlockedSkins.push(id);
+                activeSkinId = id;
+                localStorage.setItem('jafar_total_coins', totalCoins);
+                localStorage.setItem('jafar_unlocked_skins', JSON.stringify(unlockedSkins));
+                localStorage.setItem('jafar_active_skin', activeSkinId);
+                document.getElementById('shop-coins-count').innerText = totalCoins;
+            } else {
+                alert("العملات المجمعة غير كافية! طيّر وسجّل نقاطاً أكثر لتجميع العملات المطلوبة. 🪙");
+            }
+        }
+        renderShopItems();
+    }
+</script>
+
+</body>
+</html>
